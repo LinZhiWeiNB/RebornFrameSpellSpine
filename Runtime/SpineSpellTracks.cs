@@ -31,6 +31,24 @@ namespace RebornFrame.Spell.Spine
         void Show(string animationName, int trackIndex, bool loop, float time, bool play);
     }
 
+    /// <summary>
+    ///     能解析触发器并按片段选项播放的骨架。旧的 <see cref="ISpineSpellSkeleton" /> 只按动画名播放。
+    /// </summary>
+    public interface ISpineSpellClipSkeleton : ISpineSpellSkeleton
+    {
+        /// <summary>按当前群组把触发器解析成动画名。解析不到就返回空字符串。</summary>
+        string ResolveTrigger(string triggerId);
+
+        /// <summary>动画时长，秒。没有这个动画就返回 0。</summary>
+        float Duration(string animationName);
+
+        /// <summary>按片段选项自己往下播。暂停停在首帧或末帧，循环可以来回。</summary>
+        void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst);
+
+        /// <summary>把轨道摆到采样结果。preview 会反复调用，用绝对时间盖掉上一帧。</summary>
+        void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop);
+    }
+
     /// <summary>一份已经解析的 Spine 数据，可以反复创建骨架。</summary>
     public interface ISpineSpellData
     {
@@ -119,9 +137,15 @@ namespace RebornFrame.Spell.Spine
             {
                 var config = SpineSpellTrackConfig.Parser.ParseFrom(parameters.ToArray());
                 if (string.IsNullOrEmpty(config.AnimationName))
-                    throw new ArgumentException("Spine 轨道没有动画名。");
+                {
+                    if (string.IsNullOrEmpty(config.Trigger))
+                        throw new ArgumentException("Spine 轨道没有动画名。");
+                }
+                else
+                {
+                    Prepared.Add(config.AnimationName);
+                }
 
-                Prepared.Add(config.AnimationName);
                 if (string.IsNullOrEmpty(config.DataKey)) return;
 
                 LoadData(config.DataKey);
@@ -130,7 +154,10 @@ namespace RebornFrame.Spell.Spine
             public ISpellPresentationTrack Create(ReadOnlySpan<byte> parameters, in SpellPresentationContext context)
             {
                 var config = SpineSpellTrackConfig.Parser.ParseFrom(parameters.ToArray());
-                if (!Prepared.Contains(config.AnimationName))
+                if (string.IsNullOrEmpty(config.AnimationName) && string.IsNullOrEmpty(config.Trigger))
+                    throw new InvalidOperationException("Spine 轨道没有动画名。");
+
+                if (!string.IsNullOrEmpty(config.AnimationName) && !Prepared.Contains(config.AnimationName))
                     throw new InvalidOperationException($"Spine 动画 {config.AnimationName} 还没有预备。");
 
                 if (!string.IsNullOrEmpty(config.DataKey))
@@ -142,13 +169,13 @@ namespace RebornFrame.Spell.Spine
                     if (created == null)
                         throw new InvalidOperationException($"Spine 数据 {config.DataKey} 没有创建出骨架。");
 
-                    return new Track(created, config.AnimationName, config.TrackIndex, config.Loop);
+                    return new Track(created, config);
                 }
 
                 if (!Skeletons.TryGetValue(context.OwnerStableId, out var skeleton))
                     throw new InvalidOperationException($"单位 {context.OwnerStableId} 没有绑定 Spine 骨架。");
 
-                return new Track(skeleton, config.AnimationName, config.TrackIndex, config.Loop);
+                return new Track(skeleton, config);
             }
         }
 
@@ -170,21 +197,38 @@ namespace RebornFrame.Spell.Spine
         private sealed class Track : ISpellPresentationTrack
         {
             private readonly string _animationName;
+            private readonly bool _holdFirst;
             private readonly bool _loop;
+            private readonly bool _pingPong;
             private readonly ISpineSpellSkeleton _skeleton;
+            private readonly float _speed;
             private readonly int _trackIndex;
+            private readonly string _trigger;
 
-            public Track(ISpineSpellSkeleton skeleton, string animationName, int trackIndex, bool loop)
+            public Track(ISpineSpellSkeleton skeleton, SpineSpellTrackConfig config)
             {
                 _skeleton = skeleton;
-                _animationName = animationName;
-                _trackIndex = trackIndex;
-                _loop = loop;
+                _animationName = config.AnimationName ?? "";
+                _trigger = config.Trigger ?? "";
+                _trackIndex = config.TrackIndex;
+                _loop = config.Loop;
+                _speed = config.Speed;
+                _holdFirst = config.HoldFirst;
+                _pingPong = config.PingPong;
             }
 
             public void Play()
             {
-                _skeleton.Play(_animationName, _trackIndex, _loop);
+                if (!Resolve(out var name))
+                {
+                    _skeleton.Stop(_trackIndex);
+                    return;
+                }
+
+                if (_skeleton is ISpineSpellClipSkeleton clip)
+                    clip.PlayClip(name, _trackIndex, _speed, _loop, _pingPong && _loop, _holdFirst && !_loop);
+                else
+                    _skeleton.Play(name, _trackIndex, _loop);
             }
 
             public void Stop(SpellEndReason reason)
@@ -194,7 +238,39 @@ namespace RebornFrame.Spell.Spine
 
             public void Show(float time, bool play)
             {
-                _skeleton.Show(_animationName, _trackIndex, _loop, time, play);
+                if (!Resolve(out var name))
+                {
+                    _skeleton.Stop(_trackIndex);
+                    return;
+                }
+
+                if (_skeleton is ISpineSpellClipSkeleton clip)
+                {
+                    var sample = SpineClipPlayback.Sample(
+                        clip.Duration(name),
+                        time,
+                        _speed,
+                        _loop,
+                        _pingPong,
+                        _holdFirst,
+                        play);
+                    clip.ShowClip(name, _trackIndex, sample.Time, sample.TimeScale, sample.Reverse, sample.Loop);
+                    return;
+                }
+
+                _skeleton.Show(name, _trackIndex, _loop, time, play);
+            }
+
+            bool Resolve(out string name)
+            {
+                if (_trigger.Length > 0 && _skeleton is ISpineSpellClipSkeleton clip)
+                {
+                    name = clip.ResolveTrigger(_trigger) ?? "";
+                    return name.Length > 0;
+                }
+
+                name = _animationName;
+                return name.Length > 0;
             }
         }
     }

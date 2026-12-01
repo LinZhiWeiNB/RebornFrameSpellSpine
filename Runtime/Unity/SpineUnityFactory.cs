@@ -218,6 +218,12 @@ namespace RebornFrame.Spell.Spine
                 PlayResolved(true);
             }
 
+            public string AnimationOf(string triggerId)
+            {
+                if (_disposed || _setup == null) return "";
+                return _setup.Clip(triggerId ?? "", _groupId) ?? "";
+            }
+
             public void PlayTrigger(string triggerId, int trackIndex, bool loop)
             {
                 if (_disposed) return;

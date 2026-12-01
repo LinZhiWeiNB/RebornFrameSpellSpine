@@ -24,14 +24,16 @@ namespace RebornFrame.Spell.Spine {
     static SpineSpellTrackReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChVTcGluZVNwZWxsVHJhY2sucHJvdG8iZAoVU3BpbmVTcGVsbFRyYWNrQ29u",
-            "ZmlnEhYKDmFuaW1hdGlvbl9uYW1lGAEgASgJEgwKBGxvb3AYAiABKAgSEwoL",
-            "dHJhY2tfaW5kZXgYAyABKAUSEAoIZGF0YV9rZXkYBCABKAlCGqoCF1JlYm9y",
-            "bkZyYW1lLlNwZWxsLlNwaW5lYgZwcm90bzM="));
+            "ChVTcGluZVNwZWxsVHJhY2sucHJvdG8iqwEKFVNwaW5lU3BlbGxUcmFja0Nv",
+            "bmZpZxIWCg5hbmltYXRpb25fbmFtZRgBIAEoCRIMCgRsb29wGAIgASgIEhMK",
+            "C3RyYWNrX2luZGV4GAMgASgFEhAKCGRhdGFfa2V5GAQgASgJEg8KB3RyaWdn",
+            "ZXIYBSABKAkSDQoFc3BlZWQYBiABKAISEgoKaG9sZF9maXJzdBgHIAEoCBIR",
+            "CglwaW5nX3BvbmcYCCABKAhCGqoCF1JlYm9ybkZyYW1lLlNwZWxsLlNwaW5l",
+            "YgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::RebornFrame.Spell.Spine.SpineSpellTrackConfig), global::RebornFrame.Spell.Spine.SpineSpellTrackConfig.Parser, new[]{ "AnimationName", "Loop", "TrackIndex", "DataKey" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::RebornFrame.Spell.Spine.SpineSpellTrackConfig), global::RebornFrame.Spell.Spine.SpineSpellTrackConfig.Parser, new[]{ "AnimationName", "Loop", "TrackIndex", "DataKey", "Trigger", "Speed", "HoldFirst", "PingPong" }, null, null, null, null)
           }));
     }
     #endregion
@@ -40,6 +42,9 @@ namespace RebornFrame.Spell.Spine {
   #region Messages
   /// <summary>
   /// 一条 Spine 动画轨道。data_key 对应预先登记的 Spine 数据字节。
+  /// trigger 非空时按骨架上的 setup 和当前群组解析片段；animation_name 是没有 setup 时的后备。
+  /// speed 为 0 时按 1 倍播放。hold_first 只在不循环时生效，停在首帧；否则停在末帧。
+  /// ping_pong 只在循环时生效，正向播完再反向播回。
   /// </summary>
   public sealed partial class SpineSpellTrackConfig : pb::IMessage<SpineSpellTrackConfig>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
@@ -79,6 +84,10 @@ namespace RebornFrame.Spell.Spine {
       loop_ = other.loop_;
       trackIndex_ = other.trackIndex_;
       dataKey_ = other.dataKey_;
+      trigger_ = other.trigger_;
+      speed_ = other.speed_;
+      holdFirst_ = other.holdFirst_;
+      pingPong_ = other.pingPong_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -136,6 +145,54 @@ namespace RebornFrame.Spell.Spine {
       }
     }
 
+    /// <summary>Field number for the "trigger" field.</summary>
+    public const int TriggerFieldNumber = 5;
+    private string trigger_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Trigger {
+      get { return trigger_; }
+      set {
+        trigger_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "speed" field.</summary>
+    public const int SpeedFieldNumber = 6;
+    private float speed_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float Speed {
+      get { return speed_; }
+      set {
+        speed_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "hold_first" field.</summary>
+    public const int HoldFirstFieldNumber = 7;
+    private bool holdFirst_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HoldFirst {
+      get { return holdFirst_; }
+      set {
+        holdFirst_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "ping_pong" field.</summary>
+    public const int PingPongFieldNumber = 8;
+    private bool pingPong_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool PingPong {
+      get { return pingPong_; }
+      set {
+        pingPong_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -155,6 +212,10 @@ namespace RebornFrame.Spell.Spine {
       if (Loop != other.Loop) return false;
       if (TrackIndex != other.TrackIndex) return false;
       if (DataKey != other.DataKey) return false;
+      if (Trigger != other.Trigger) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(Speed, other.Speed)) return false;
+      if (HoldFirst != other.HoldFirst) return false;
+      if (PingPong != other.PingPong) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -166,6 +227,10 @@ namespace RebornFrame.Spell.Spine {
       if (Loop != false) hash ^= Loop.GetHashCode();
       if (TrackIndex != 0) hash ^= TrackIndex.GetHashCode();
       if (DataKey.Length != 0) hash ^= DataKey.GetHashCode();
+      if (Trigger.Length != 0) hash ^= Trigger.GetHashCode();
+      if (Speed != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(Speed);
+      if (HoldFirst != false) hash ^= HoldFirst.GetHashCode();
+      if (PingPong != false) hash ^= PingPong.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -200,6 +265,22 @@ namespace RebornFrame.Spell.Spine {
         output.WriteRawTag(34);
         output.WriteString(DataKey);
       }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Trigger);
+      }
+      if (Speed != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(Speed);
+      }
+      if (HoldFirst != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(HoldFirst);
+      }
+      if (PingPong != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(PingPong);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -226,6 +307,22 @@ namespace RebornFrame.Spell.Spine {
         output.WriteRawTag(34);
         output.WriteString(DataKey);
       }
+      if (Trigger.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Trigger);
+      }
+      if (Speed != 0F) {
+        output.WriteRawTag(53);
+        output.WriteFloat(Speed);
+      }
+      if (HoldFirst != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(HoldFirst);
+      }
+      if (PingPong != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(PingPong);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -247,6 +344,18 @@ namespace RebornFrame.Spell.Spine {
       }
       if (DataKey.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(DataKey);
+      }
+      if (Trigger.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Trigger);
+      }
+      if (Speed != 0F) {
+        size += 1 + 4;
+      }
+      if (HoldFirst != false) {
+        size += 1 + 1;
+      }
+      if (PingPong != false) {
+        size += 1 + 1;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -271,6 +380,18 @@ namespace RebornFrame.Spell.Spine {
       }
       if (other.DataKey.Length != 0) {
         DataKey = other.DataKey;
+      }
+      if (other.Trigger.Length != 0) {
+        Trigger = other.Trigger;
+      }
+      if (other.Speed != 0F) {
+        Speed = other.Speed;
+      }
+      if (other.HoldFirst != false) {
+        HoldFirst = other.HoldFirst;
+      }
+      if (other.PingPong != false) {
+        PingPong = other.PingPong;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -303,6 +424,22 @@ namespace RebornFrame.Spell.Spine {
             DataKey = input.ReadString();
             break;
           }
+          case 42: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 53: {
+            Speed = input.ReadFloat();
+            break;
+          }
+          case 56: {
+            HoldFirst = input.ReadBool();
+            break;
+          }
+          case 64: {
+            PingPong = input.ReadBool();
+            break;
+          }
         }
       }
     #endif
@@ -332,6 +469,22 @@ namespace RebornFrame.Spell.Spine {
           }
           case 34: {
             DataKey = input.ReadString();
+            break;
+          }
+          case 42: {
+            Trigger = input.ReadString();
+            break;
+          }
+          case 53: {
+            Speed = input.ReadFloat();
+            break;
+          }
+          case 56: {
+            HoldFirst = input.ReadBool();
+            break;
+          }
+          case 64: {
+            PingPong = input.ReadBool();
             break;
           }
         }

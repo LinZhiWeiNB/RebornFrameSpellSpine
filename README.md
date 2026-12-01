@@ -73,6 +73,12 @@ public sealed class BoundSpineSkeleton : ISpineSpellSkeleton
 SpineSpellTracks.Bind(unitStableId, new BoundSpineSkeleton(skeletonAnimation));
 ```
 
+只实现上面三个方法时，轨道按 `animation_name` 播放，`loop` 为假就停在末帧。安装了 spine-unity 时，直接绑定 `SpineUnitySkeleton`，`trigger`、`speed`、`hold_first` 和 `ping_pong` 都会生效。第二个参数是带 setup 的骨架物体，用来按当前群组解析触发器；没有就传 null。`trigger` 非空且解析不到片段时停掉这条轨道，不再退回 `animation_name`。骨架没有实现 `ISpineSpellClipSkeleton` 时，才用 `animation_name`。`speed` 为 0 按 1 倍。
+
+```csharp
+SpineSpellTracks.Bind(unitStableId, new SpineUnitySkeleton(skeletonAnimation, view));
+```
+
 ## 按配置从字节加载
 
 轨道配置写上 `data_key`。游戏在 `SpellStartup.Start` 之前，用同一个键登记字节并设置 `ISpineSpellLoader`。字节里同时放骨架和贴图，具体怎么切分由游戏规定。

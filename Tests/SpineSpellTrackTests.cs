@@ -115,6 +115,148 @@ namespace RebornFrame.Spell.Spine.Tests
         }
 
         [Test]
+        public void Play_ResolvesTriggerOnClipSkeleton()
+        {
+            var skeleton = new ClipSkeleton();
+            SpineSpellTracks.Bind(1, skeleton);
+            SpineSpellTracks.EnsureRegistered();
+            SpellPresentation.SetFrameDuration(0.1f);
+
+            _world = new World(nameof(Play_ResolvesTriggerOnClipSkeleton));
+            _startup = new SpellStartup();
+            var spell = SpellId.Combine(1, 4);
+            var data = new SpellModuleData
+            {
+                Spells =
+                {
+                    new SpellData
+                    {
+                        Id = spell.Value,
+                        Activation = (int)SpellActivation.Passive,
+                        PresentationTracks =
+                        {
+                            new SpellPresentationTrack
+                            {
+                                TypeId = SpineSpellTracks.TypeId.Value,
+                                Parameters = new SpineSpellTrackConfig
+                                {
+                                    AnimationName = "stale",
+                                    Trigger = "hit",
+                                    Loop = true,
+                                    PingPong = true,
+                                    Speed = 2f,
+                                    TrackIndex = 1
+                                }.ToByteString()
+                            }
+                        }
+                    }
+                }
+            };
+            _startup.AddModuleData(data);
+            _startup.Start(_world);
+            _startup.InitializeUnit(_world.EntityManager.CreateEntity(), 1);
+            Assert.IsTrue(SpellAccess.TryGrant(_world.EntityManager, spell, 1));
+            _startup.Tick(0);
+
+            Assert.AreEqual("slash", skeleton.Played);
+            Assert.AreEqual(1, skeleton.TrackIndex);
+            Assert.AreEqual(2f, skeleton.Speed);
+            Assert.IsTrue(skeleton.Loop);
+            Assert.IsTrue(skeleton.PingPong);
+            Assert.AreEqual(0, skeleton.StopCount);
+        }
+
+        [Test]
+        public void Play_StopsWhenTriggerDoesNotResolve()
+        {
+            var skeleton = new ClipSkeleton();
+            SpineSpellTracks.Bind(1, skeleton);
+            SpineSpellTracks.EnsureRegistered();
+            SpellPresentation.SetFrameDuration(0.1f);
+
+            _world = new World(nameof(Play_StopsWhenTriggerDoesNotResolve));
+            _startup = new SpellStartup();
+            var spell = SpellId.Combine(1, 5);
+            var data = new SpellModuleData
+            {
+                Spells =
+                {
+                    new SpellData
+                    {
+                        Id = spell.Value,
+                        Activation = (int)SpellActivation.Passive,
+                        PresentationTracks =
+                        {
+                            new SpellPresentationTrack
+                            {
+                                TypeId = SpineSpellTracks.TypeId.Value,
+                                Parameters = new SpineSpellTrackConfig
+                                {
+                                    Trigger = "missing",
+                                    AnimationName = "stale"
+                                }.ToByteString()
+                            }
+                        }
+                    }
+                }
+            };
+            _startup.AddModuleData(data);
+            _startup.Start(_world);
+            _startup.InitializeUnit(_world.EntityManager.CreateEntity(), 1);
+            Assert.IsTrue(SpellAccess.TryGrant(_world.EntityManager, spell, 1));
+            _startup.Tick(0);
+
+            Assert.IsNull(skeleton.Played);
+            Assert.AreEqual(1, skeleton.StopCount);
+        }
+
+        [Test]
+        public void Play_OldSkeletonUsesAnimationName()
+        {
+            var skeleton = new RecordingSkeleton();
+            SpineSpellTracks.Bind(1, skeleton);
+            SpineSpellTracks.EnsureRegistered();
+            SpellPresentation.SetFrameDuration(0.1f);
+
+            _world = new World(nameof(Play_OldSkeletonUsesAnimationName));
+            _startup = new SpellStartup();
+            var spell = SpellId.Combine(1, 6);
+            var data = new SpellModuleData
+            {
+                Spells =
+                {
+                    new SpellData
+                    {
+                        Id = spell.Value,
+                        Activation = (int)SpellActivation.Passive,
+                        PresentationTracks =
+                        {
+                            new SpellPresentationTrack
+                            {
+                                TypeId = SpineSpellTracks.TypeId.Value,
+                                Parameters = new SpineSpellTrackConfig
+                                {
+                                    AnimationName = "cast",
+                                    Trigger = "hit",
+                                    Loop = false,
+                                    HoldFirst = true
+                                }.ToByteString()
+                            }
+                        }
+                    }
+                }
+            };
+            _startup.AddModuleData(data);
+            _startup.Start(_world);
+            _startup.InitializeUnit(_world.EntityManager.CreateEntity(), 1);
+            Assert.IsTrue(SpellAccess.TryGrant(_world.EntityManager, spell, 1));
+            _startup.Tick(0);
+
+            Assert.AreEqual("cast", skeleton.AnimationName);
+            Assert.IsFalse(skeleton.Loop);
+        }
+
+        [Test]
         public void Prepare_RejectsMissingData()
         {
             SpineSpellTracks.SetLoader(new RecordingLoader());
@@ -212,6 +354,42 @@ namespace RebornFrame.Spell.Spine.Tests
                 Loop = loop;
                 Time = time;
                 Playing = play;
+            }
+        }
+
+        private sealed class ClipSkeleton : RecordingSkeleton, ISpineSpellClipSkeleton
+        {
+            public string Played;
+            public float Speed;
+            public bool PingPong;
+            public bool HoldFirst;
+
+            public string ResolveTrigger(string triggerId)
+            {
+                return triggerId == "hit" ? "slash" : "";
+            }
+
+            public float Duration(string animationName)
+            {
+                return 1f;
+            }
+
+            public void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst)
+            {
+                Played = animationName;
+                TrackIndex = trackIndex;
+                Speed = speed;
+                Loop = loop;
+                PingPong = pingPong;
+                HoldFirst = holdFirst;
+            }
+
+            public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop)
+            {
+                Played = animationName;
+                TrackIndex = trackIndex;
+                Time = trackTime;
+                Loop = loop;
             }
         }
     }

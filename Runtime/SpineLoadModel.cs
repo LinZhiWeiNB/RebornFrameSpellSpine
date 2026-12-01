@@ -114,6 +114,9 @@ namespace RebornFrame.Spell.Spine
         /// <summary>换到这个群组，按该组重穿外观，再播放当前触发器。</summary>
         void SetGroup(string groupId);
 
+        /// <summary>当前群组下这个触发器对应的动画名。没有就返回空字符串。</summary>
+        string AnimationOf(string triggerId);
+
         /// <summary>按触发器播放。片段由当前群组和 setup.txt 决定；这一组没有片段就停掉该轨道。</summary>
         void PlayTrigger(string triggerId, int trackIndex, bool loop);
 
