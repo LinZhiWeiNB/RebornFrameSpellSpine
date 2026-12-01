@@ -73,7 +73,7 @@ public sealed class BoundSpineSkeleton : ISpineSpellSkeleton
 SpineSpellTracks.Bind(unitStableId, new BoundSpineSkeleton(skeletonAnimation));
 ```
 
-只实现上面三个方法时，轨道按 `animation_name` 播放，`loop` 为假就停在末帧。安装了 spine-unity 时，直接绑定 `SpineUnitySkeleton`，`trigger`、`speed`、`hold_first` 和 `ping_pong` 都会生效。第二个参数是带 setup 的骨架物体，用来按当前群组解析触发器；没有就传 null。`trigger` 非空且解析不到片段时停掉这条轨道，不再退回 `animation_name`。骨架没有实现 `ISpineSpellClipSkeleton` 时，才用 `animation_name`。`speed` 为 0 按 1 倍。
+只实现上面三个方法时，轨道按 `animation_name` 播放，`loop` 为假就停在末帧。安装了 spine-unity 时，直接绑定 `SpineUnitySkeleton`，`trigger`、`speed`、`hold_first` 和 `ping_pong` 都会生效。第二个参数是带 setup 的骨架物体，用来按当前群组解析触发器；没有就传 null。`trigger` 非空且解析不到片段时停掉这条轨道，不再退回 `animation_name`。骨架没有实现 `ISpineSpellClipSkeleton` 时，才用 `animation_name`。`speed` 为 0 按 1 倍。`clip_start` 和 `clip_end` 是这段在动画里的窗口；窗口结束后的轨道时间仍由这一段接着播，直到轨道时长结束。
 
 ```csharp
 SpineSpellTracks.Bind(unitStableId, new SpineUnitySkeleton(skeletonAnimation, view));

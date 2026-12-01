@@ -42,11 +42,11 @@ namespace RebornFrame.Spell.Spine
         /// <summary>动画时长，秒。没有这个动画就返回 0。</summary>
         float Duration(string animationName);
 
-        /// <summary>按片段选项自己往下播。暂停停在首帧或末帧，循环可以来回。</summary>
-        void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst);
+        /// <summary>按片段选项自己往下播。clipStart、clipEnd 是动画里的窗口，结束不大于开始时播整段。</summary>
+        void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst, float clipStart, float clipEnd);
 
-        /// <summary>把轨道摆到采样结果。preview 会反复调用，用绝对时间盖掉上一帧。</summary>
-        void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop);
+        /// <summary>把轨道摆到采样结果。trackTime 是动画里的绝对秒。preview 会反复调用，用绝对时间盖掉上一帧。</summary>
+        void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop, float clipStart, float clipEnd);
     }
 
     /// <summary>一份已经解析的 Spine 数据，可以反复创建骨架。</summary>
@@ -197,6 +197,8 @@ namespace RebornFrame.Spell.Spine
         private sealed class Track : ISpellPresentationTrack
         {
             private readonly string _animationName;
+            private readonly float _clipEnd;
+            private readonly float _clipStart;
             private readonly bool _holdFirst;
             private readonly bool _loop;
             private readonly bool _pingPong;
@@ -215,6 +217,8 @@ namespace RebornFrame.Spell.Spine
                 _speed = config.Speed;
                 _holdFirst = config.HoldFirst;
                 _pingPong = config.PingPong;
+                _clipStart = config.ClipStart;
+                _clipEnd = config.ClipEnd;
             }
 
             public void Play()
@@ -226,7 +230,7 @@ namespace RebornFrame.Spell.Spine
                 }
 
                 if (_skeleton is ISpineSpellClipSkeleton clip)
-                    clip.PlayClip(name, _trackIndex, _speed, _loop, _pingPong && _loop, _holdFirst && !_loop);
+                    clip.PlayClip(name, _trackIndex, _speed, _loop, _pingPong && _loop, _holdFirst && !_loop, _clipStart, _clipEnd);
                 else
                     _skeleton.Play(name, _trackIndex, _loop);
             }
@@ -253,8 +257,10 @@ namespace RebornFrame.Spell.Spine
                         _loop,
                         _pingPong,
                         _holdFirst,
-                        play);
-                    clip.ShowClip(name, _trackIndex, sample.Time, sample.TimeScale, sample.Reverse, sample.Loop);
+                        play,
+                        _clipStart,
+                        _clipEnd);
+                    clip.ShowClip(name, _trackIndex, sample.Time, sample.TimeScale, sample.Reverse, sample.Loop, _clipStart, _clipEnd);
                     return;
                 }
 

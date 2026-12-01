@@ -24,16 +24,17 @@ namespace RebornFrame.Spell.Spine {
     static SpineSpellTrackReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "ChVTcGluZVNwZWxsVHJhY2sucHJvdG8iqwEKFVNwaW5lU3BlbGxUcmFja0Nv",
+            "ChVTcGluZVNwZWxsVHJhY2sucHJvdG8i0QEKFVNwaW5lU3BlbGxUcmFja0Nv",
             "bmZpZxIWCg5hbmltYXRpb25fbmFtZRgBIAEoCRIMCgRsb29wGAIgASgIEhMK",
             "C3RyYWNrX2luZGV4GAMgASgFEhAKCGRhdGFfa2V5GAQgASgJEg8KB3RyaWdn",
             "ZXIYBSABKAkSDQoFc3BlZWQYBiABKAISEgoKaG9sZF9maXJzdBgHIAEoCBIR",
-            "CglwaW5nX3BvbmcYCCABKAhCGqoCF1JlYm9ybkZyYW1lLlNwZWxsLlNwaW5l",
-            "YgZwcm90bzM="));
+            "CglwaW5nX3BvbmcYCCABKAgSEgoKY2xpcF9zdGFydBgJIAEoAhIQCghjbGlw",
+            "X2VuZBgKIAEoAkIaqgIXUmVib3JuRnJhbWUuU3BlbGwuU3BpbmViBnByb3Rv",
+            "Mw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::RebornFrame.Spell.Spine.SpineSpellTrackConfig), global::RebornFrame.Spell.Spine.SpineSpellTrackConfig.Parser, new[]{ "AnimationName", "Loop", "TrackIndex", "DataKey", "Trigger", "Speed", "HoldFirst", "PingPong" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::RebornFrame.Spell.Spine.SpineSpellTrackConfig), global::RebornFrame.Spell.Spine.SpineSpellTrackConfig.Parser, new[]{ "AnimationName", "Loop", "TrackIndex", "DataKey", "Trigger", "Speed", "HoldFirst", "PingPong", "ClipStart", "ClipEnd" }, null, null, null, null)
           }));
     }
     #endregion
@@ -45,6 +46,8 @@ namespace RebornFrame.Spell.Spine {
   /// trigger 非空时按骨架上的 setup 和当前群组解析片段；animation_name 是没有 setup 时的后备。
   /// speed 为 0 时按 1 倍播放。hold_first 只在不循环时生效，停在首帧；否则停在末帧。
   /// ping_pong 只在循环时生效，正向播完再反向播回。
+  /// clip_start、clip_end 是这段窗口在动画里的秒。clip_end 不大于 clip_start 时从 0 播到整段动画。
+  /// 窗口结束之后、下一段开始之前，仍由这一段按暂停、循环或来回接着播。
   /// </summary>
   public sealed partial class SpineSpellTrackConfig : pb::IMessage<SpineSpellTrackConfig>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
@@ -88,6 +91,8 @@ namespace RebornFrame.Spell.Spine {
       speed_ = other.speed_;
       holdFirst_ = other.holdFirst_;
       pingPong_ = other.pingPong_;
+      clipStart_ = other.clipStart_;
+      clipEnd_ = other.clipEnd_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -193,6 +198,30 @@ namespace RebornFrame.Spell.Spine {
       }
     }
 
+    /// <summary>Field number for the "clip_start" field.</summary>
+    public const int ClipStartFieldNumber = 9;
+    private float clipStart_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float ClipStart {
+      get { return clipStart_; }
+      set {
+        clipStart_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "clip_end" field.</summary>
+    public const int ClipEndFieldNumber = 10;
+    private float clipEnd_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public float ClipEnd {
+      get { return clipEnd_; }
+      set {
+        clipEnd_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -216,6 +245,8 @@ namespace RebornFrame.Spell.Spine {
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(Speed, other.Speed)) return false;
       if (HoldFirst != other.HoldFirst) return false;
       if (PingPong != other.PingPong) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(ClipStart, other.ClipStart)) return false;
+      if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(ClipEnd, other.ClipEnd)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -231,6 +262,8 @@ namespace RebornFrame.Spell.Spine {
       if (Speed != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(Speed);
       if (HoldFirst != false) hash ^= HoldFirst.GetHashCode();
       if (PingPong != false) hash ^= PingPong.GetHashCode();
+      if (ClipStart != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(ClipStart);
+      if (ClipEnd != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(ClipEnd);
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -281,6 +314,14 @@ namespace RebornFrame.Spell.Spine {
         output.WriteRawTag(64);
         output.WriteBool(PingPong);
       }
+      if (ClipStart != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(ClipStart);
+      }
+      if (ClipEnd != 0F) {
+        output.WriteRawTag(85);
+        output.WriteFloat(ClipEnd);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -323,6 +364,14 @@ namespace RebornFrame.Spell.Spine {
         output.WriteRawTag(64);
         output.WriteBool(PingPong);
       }
+      if (ClipStart != 0F) {
+        output.WriteRawTag(77);
+        output.WriteFloat(ClipStart);
+      }
+      if (ClipEnd != 0F) {
+        output.WriteRawTag(85);
+        output.WriteFloat(ClipEnd);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -356,6 +405,12 @@ namespace RebornFrame.Spell.Spine {
       }
       if (PingPong != false) {
         size += 1 + 1;
+      }
+      if (ClipStart != 0F) {
+        size += 1 + 4;
+      }
+      if (ClipEnd != 0F) {
+        size += 1 + 4;
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -392,6 +447,12 @@ namespace RebornFrame.Spell.Spine {
       }
       if (other.PingPong != false) {
         PingPong = other.PingPong;
+      }
+      if (other.ClipStart != 0F) {
+        ClipStart = other.ClipStart;
+      }
+      if (other.ClipEnd != 0F) {
+        ClipEnd = other.ClipEnd;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -440,6 +501,14 @@ namespace RebornFrame.Spell.Spine {
             PingPong = input.ReadBool();
             break;
           }
+          case 77: {
+            ClipStart = input.ReadFloat();
+            break;
+          }
+          case 85: {
+            ClipEnd = input.ReadFloat();
+            break;
+          }
         }
       }
     #endif
@@ -485,6 +554,14 @@ namespace RebornFrame.Spell.Spine {
           }
           case 64: {
             PingPong = input.ReadBool();
+            break;
+          }
+          case 77: {
+            ClipStart = input.ReadFloat();
+            break;
+          }
+          case 85: {
+            ClipEnd = input.ReadFloat();
             break;
           }
         }

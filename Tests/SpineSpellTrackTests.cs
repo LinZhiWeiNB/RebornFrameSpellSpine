@@ -374,7 +374,7 @@ namespace RebornFrame.Spell.Spine.Tests
                 return 1f;
             }
 
-            public void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst)
+            public void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst, float clipStart, float clipEnd)
             {
                 Played = animationName;
                 TrackIndex = trackIndex;
@@ -384,7 +384,7 @@ namespace RebornFrame.Spell.Spine.Tests
                 HoldFirst = holdFirst;
             }
 
-            public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop)
+            public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop, float clipStart, float clipEnd)
             {
                 Played = animationName;
                 TrackIndex = trackIndex;

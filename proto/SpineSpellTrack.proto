@@ -6,6 +6,8 @@ option csharp_namespace = "RebornFrame.Spell.Spine";
 // trigger 非空时按骨架上的 setup 和当前群组解析片段；animation_name 是没有 setup 时的后备。
 // speed 为 0 时按 1 倍播放。hold_first 只在不循环时生效，停在首帧；否则停在末帧。
 // ping_pong 只在循环时生效，正向播完再反向播回。
+// clip_start、clip_end 是这段窗口在动画里的秒。clip_end 不大于 clip_start 时从 0 播到整段动画。
+// 窗口结束之后、下一段开始之前，仍由这一段按暂停、循环或来回接着播。
 message SpineSpellTrackConfig {
   string animation_name = 1;
   bool loop = 2;
@@ -15,4 +17,6 @@ message SpineSpellTrackConfig {
   float speed = 6;
   bool hold_first = 7;
   bool ping_pong = 8;
+  float clip_start = 9;
+  float clip_end = 10;
 }

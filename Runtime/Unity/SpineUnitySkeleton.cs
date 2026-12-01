@@ -18,7 +18,7 @@ namespace RebornFrame.Spell.Spine
 
         public void Play(string animationName, int trackIndex, bool loop)
         {
-            SpineUnityClip.Play(_animation, animationName, trackIndex, 1f, loop, false, false);
+            SpineUnityClip.Play(_animation, animationName, trackIndex, 1f, loop, false, false, 0f, 0f);
         }
 
         public void Stop(int trackIndex)
@@ -30,7 +30,7 @@ namespace RebornFrame.Spell.Spine
         public void Show(string animationName, int trackIndex, bool loop, float time, bool play)
         {
             var sample = SpineClipPlayback.Sample(Duration(animationName), time, 1f, loop, false, false, play);
-            ShowClip(animationName, trackIndex, sample.Time, sample.TimeScale, sample.Reverse, sample.Loop);
+            ShowClip(animationName, trackIndex, sample.Time, sample.TimeScale, sample.Reverse, sample.Loop, 0f, 0f);
         }
 
         public string ResolveTrigger(string triggerId)
@@ -46,14 +46,14 @@ namespace RebornFrame.Spell.Spine
             return found == null ? 0f : found.Duration;
         }
 
-        public void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst)
+        public void PlayClip(string animationName, int trackIndex, float speed, bool loop, bool pingPong, bool holdFirst, float clipStart, float clipEnd)
         {
-            SpineUnityClip.Play(_animation, animationName, trackIndex, speed, loop, pingPong, holdFirst);
+            SpineUnityClip.Play(_animation, animationName, trackIndex, speed, loop, pingPong, holdFirst, clipStart, clipEnd);
         }
 
-        public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop)
+        public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop, float clipStart, float clipEnd)
         {
-            SpineUnityClip.Show(_animation, animationName, trackIndex, trackTime, timeScale, reverse, loop);
+            SpineUnityClip.Show(_animation, animationName, trackIndex, trackTime, timeScale, reverse, loop, clipStart, clipEnd);
         }
     }
 }

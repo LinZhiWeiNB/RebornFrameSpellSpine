@@ -2,7 +2,7 @@ using System;
 
 namespace RebornFrame.Spell.Spine
 {
-    /// <summary>一帧该怎么摆。Time 是轨道时间，Reverse 为真时显示的是动画末尾减去这个时间。</summary>
+    /// <summary>一帧该怎么摆。Time 是动画里的绝对秒。整段来回时 Reverse 为真，Time 才是反向用的轨道时间。</summary>
     public readonly struct SpineClipSample
     {
         public readonly float Time;
@@ -37,32 +37,45 @@ namespace RebornFrame.Spell.Spine
             bool loop,
             bool pingPong,
             bool holdFirst,
-            bool play)
+            bool play,
+            float windowStart = 0f,
+            float windowEnd = 0f)
         {
             var rate = SpeedOf(speed);
             var elapsed = Math.Max(0f, time) * rate;
             var moving = play ? rate : 0f;
-            if (duration <= 0.0001f)
-                return new SpineClipSample(0f, moving, loop, false);
+            var trimmed = windowEnd > windowStart + 0.0001f;
+            var origin = trimmed ? Math.Max(0f, windowStart) : 0f;
+            var limit = trimmed ? windowEnd : origin + Math.Max(0f, duration);
+            if (duration > 0.0001f && limit > duration) limit = duration;
+            if (origin > limit) origin = limit;
+            var span = limit - origin;
+            if (span <= 0.0001f)
+                return new SpineClipSample(origin, moving, loop, false);
 
             if (!loop)
             {
-                if (elapsed >= duration)
-                    return new SpineClipSample(holdFirst ? 0f : duration, 0f, false, false);
+                if (elapsed >= span)
+                    return new SpineClipSample(holdFirst ? origin : limit, 0f, false, false);
 
-                return new SpineClipSample(elapsed, moving, false, false);
+                return new SpineClipSample(origin + elapsed, moving, false, false);
             }
 
             if (!pingPong)
-                return new SpineClipSample(elapsed % duration, moving, true, false);
+                return new SpineClipSample(origin + (elapsed % span), moving, !trimmed, false);
 
-            var span = duration * 2f;
-            var pos = elapsed % span;
-            if (pos <= duration)
-                return new SpineClipSample(pos, moving, false, false);
+            var round = span * 2f;
+            var phase = elapsed % round;
+            if (phase <= span)
+                return new SpineClipSample(origin + phase, moving, false, false);
 
-            var shown = span - pos;
-            return new SpineClipSample(duration - shown, moving, false, true);
+            if (!trimmed)
+            {
+                var shown = round - phase;
+                return new SpineClipSample(span - shown, moving, false, true);
+            }
+
+            return new SpineClipSample(origin + (round - phase), moving, false, false);
         }
     }
 }

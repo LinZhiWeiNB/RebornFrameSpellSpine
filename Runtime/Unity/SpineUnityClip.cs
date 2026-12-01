@@ -13,17 +13,31 @@ namespace RebornFrame.Spell.Spine
             float speed,
             bool loop,
             bool pingPong,
-            bool holdFirst)
+            bool holdFirst,
+            float clipStart,
+            float clipEnd)
         {
             var entry = Restart(animation, animationName, trackIndex, loop && !pingPong);
             if (entry == null) return;
 
             var rate = SpineClipPlayback.SpeedOf(speed);
+            var full = entry.AnimationEnd;
+            var start = clipStart > 0f ? clipStart : 0f;
+            var end = clipEnd > start ? clipEnd : full;
+            if (full > 0f && end > full) end = full;
+            if (start > end) start = end;
+            entry.AnimationStart = start;
+            entry.AnimationEnd = end;
+            entry.TrackTime = 0f;
+            entry.AnimationLast = 0f;
             entry.Reverse = false;
             entry.TimeScale = rate;
             animation.timeScale = 1f;
-            if (loop && pingPong)
+            var trimmed = start > 0.0001f || (full > 0f && end < full - 0.0001f);
+            if (loop && pingPong && !trimmed)
                 entry.Complete += PingPong;
+            else if (loop && pingPong)
+                entry.Loop = true;
             else if (!loop && holdFirst)
                 entry.Complete += HoldFirst;
 
@@ -37,15 +51,25 @@ namespace RebornFrame.Spell.Spine
             float trackTime,
             float timeScale,
             bool reverse,
-            bool loop)
+            bool loop,
+            float clipStart,
+            float clipEnd)
         {
             var entry = Begin(animation, animationName, trackIndex, loop);
             if (entry == null) return;
 
             entry.Loop = loop;
             entry.Reverse = reverse;
-            entry.TrackTime = trackTime < 0f ? 0f : trackTime;
-            entry.AnimationLast = entry.TrackTime;
+            if (!reverse && clipEnd > clipStart)
+            {
+                entry.AnimationStart = clipStart;
+                entry.AnimationEnd = clipEnd;
+            }
+
+            var local = reverse ? trackTime : trackTime - entry.AnimationStart;
+            if (local < 0f) local = 0f;
+            entry.TrackTime = local;
+            entry.AnimationLast = local;
             entry.TimeScale = timeScale;
             animation.timeScale = 1f;
             Apply(animation);
