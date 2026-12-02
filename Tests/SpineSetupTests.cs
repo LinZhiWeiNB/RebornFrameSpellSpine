@@ -44,5 +44,27 @@ namespace RebornFrame.Spell.Spine.Tests
             Assert.AreEqual("t1", setup.TriggerId);
             Assert.IsFalse(setup.HasGroup("gone"));
         }
+
+        [Test]
+        public void FindGroup_MatchesIdOrName()
+        {
+            var setup = SpineSetup.Parse(Text);
+            Assert.AreEqual("g2", setup.FindGroup("背面"));
+            Assert.AreEqual("g1", setup.FindGroup("g1"));
+            Assert.AreEqual("", setup.FindGroup("侧面"));
+        }
+
+        [Test]
+        public void ApplyPart_ReplacesTheSlotSkin()
+        {
+            var setup = SpineSetup.Parse(Text);
+            var skins = new List<string>();
+            setup.CollectSkins("g1", "default", skins);
+            setup.ApplyPart("衣服", "布衣", "g1", "default", skins);
+            CollectionAssert.AreEqual(new[] { "f_cloth/cloth1" }, skins);
+
+            setup.ApplyPart("衣服", "custom/cloth", "g1", "default", skins);
+            CollectionAssert.AreEqual(new[] { "custom/cloth" }, skins);
+        }
     }
 }

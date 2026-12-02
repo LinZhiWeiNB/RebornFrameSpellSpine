@@ -49,6 +49,25 @@ namespace RebornFrame.Spell.Spine
         void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop, float clipStart, float clipEnd);
     }
 
+    /// <summary>能换群组、换皮肤，并在外观变化后通知正在播的片段。</summary>
+    public interface ISpineSpellAppearance
+    {
+        /// <summary>这个效果从 <paramref name="startSeconds" /> 起换成这个群组。同一个 owner 再次调用会覆盖自己。</summary>
+        void PresentGroup(object owner, float startSeconds, string groupName);
+
+        /// <summary>这个效果从 <paramref name="startSeconds" /> 起把部位换成这张皮肤。</summary>
+        void PresentSkin(object owner, float startSeconds, string part, string skinName);
+
+        /// <summary>撤掉这个效果，剩下的效果重新合成。</summary>
+        void Withdraw(object owner);
+
+        /// <summary>外观变化时回调。片段用它按新的群组重播。</summary>
+        void Listen(Action refresh);
+
+        /// <summary>不再接收外观变化。</summary>
+        void Unlisten(Action refresh);
+    }
+
     /// <summary>一份已经解析的 Spine 数据，可以反复创建骨架。</summary>
     public interface ISpineSpellData
     {
@@ -117,12 +136,17 @@ namespace RebornFrame.Spell.Spine
             Loaded.Remove(key);
         }
 
-        /// <summary>向技能包注册 Spine 轨道。重复调用没有效果。</summary>
+        /// <summary>向技能包注册 Spine 轨道和元素效果。重复调用没有效果。</summary>
         public static void EnsureRegistered()
         {
-            if (SpellPresentation.IsRegistered(TypeId)) return;
+            if (!SpellPresentation.IsRegistered(TypeId))
+                SpellPresentation.Register(TypeId, new Factory());
+            SpineSpellEffects.EnsureRegistered();
+        }
 
-            SpellPresentation.Register(TypeId, new Factory());
+        internal static bool TryBound(ulong stableId, out ISpineSpellSkeleton skeleton)
+        {
+            return Skeletons.TryGetValue(stableId, out skeleton);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -202,10 +226,15 @@ namespace RebornFrame.Spell.Spine
             private readonly bool _holdFirst;
             private readonly bool _loop;
             private readonly bool _pingPong;
+            private readonly Action _refresh;
             private readonly ISpineSpellSkeleton _skeleton;
             private readonly float _speed;
             private readonly int _trackIndex;
             private readonly string _trigger;
+            private bool _played;
+            private bool _sampled;
+            private bool _samplePlay;
+            private float _sampleTime;
 
             public Track(ISpineSpellSkeleton skeleton, SpineSpellTrackConfig config)
             {
@@ -219,9 +248,45 @@ namespace RebornFrame.Spell.Spine
                 _pingPong = config.PingPong;
                 _clipStart = config.ClipStart;
                 _clipEnd = config.ClipEnd;
+                Action refresh = null;
+                if (_skeleton is ISpineSpellAppearance appearance)
+                {
+                    refresh = Refresh;
+                    appearance.Listen(refresh);
+                }
+
+                _refresh = refresh;
             }
 
             public void Play()
+            {
+                _played = true;
+                _sampled = false;
+                PlayNow();
+            }
+
+            public void Stop(SpellEndReason reason)
+            {
+                if (_refresh != null && _skeleton is ISpineSpellAppearance appearance)
+                    appearance.Unlisten(_refresh);
+                _skeleton.Stop(_trackIndex);
+            }
+
+            public void Show(float time, bool play)
+            {
+                _sampled = true;
+                _sampleTime = time;
+                _samplePlay = play;
+                ShowNow(time, play);
+            }
+
+            void Refresh()
+            {
+                if (_sampled) ShowNow(_sampleTime, _samplePlay);
+                else if (_played) PlayNow();
+            }
+
+            void PlayNow()
             {
                 if (!Resolve(out var name))
                 {
@@ -235,12 +300,7 @@ namespace RebornFrame.Spell.Spine
                     _skeleton.Play(name, _trackIndex, _loop);
             }
 
-            public void Stop(SpellEndReason reason)
-            {
-                _skeleton.Stop(_trackIndex);
-            }
-
-            public void Show(float time, bool play)
+            void ShowNow(float time, bool play)
             {
                 if (!Resolve(out var name))
                 {

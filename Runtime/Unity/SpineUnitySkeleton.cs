@@ -1,3 +1,4 @@
+using System;
 using Spine.Unity;
 
 namespace RebornFrame.Spell.Spine
@@ -5,7 +6,7 @@ namespace RebornFrame.Spell.Spine
     /// <summary>
     ///     用 SkeletonAnimation 实现片段播放。传入的物体负责按当前群组解析触发器。
     /// </summary>
-    public sealed class SpineUnitySkeleton : ISpineSpellClipSkeleton
+    public sealed class SpineUnitySkeleton : ISpineSpellClipSkeleton, ISpineSpellAppearance
     {
         readonly SkeletonAnimation _animation;
         readonly ISpineSpellObject _view;
@@ -54,6 +55,33 @@ namespace RebornFrame.Spell.Spine
         public void ShowClip(string animationName, int trackIndex, float trackTime, float timeScale, bool reverse, bool loop, float clipStart, float clipEnd)
         {
             SpineUnityClip.Show(_animation, animationName, trackIndex, trackTime, timeScale, reverse, loop, clipStart, clipEnd);
+        }
+
+        public void PresentGroup(object owner, float startSeconds, string groupName)
+        {
+            if (_view is ISpineSpellAppearance appearance)
+                appearance.PresentGroup(owner, startSeconds, groupName);
+        }
+
+        public void PresentSkin(object owner, float startSeconds, string part, string skinName)
+        {
+            if (_view is ISpineSpellAppearance appearance)
+                appearance.PresentSkin(owner, startSeconds, part, skinName);
+        }
+
+        public void Withdraw(object owner)
+        {
+            if (_view is ISpineSpellAppearance appearance) appearance.Withdraw(owner);
+        }
+
+        public void Listen(Action refresh)
+        {
+            if (_view is ISpineSpellAppearance appearance) appearance.Listen(refresh);
+        }
+
+        public void Unlisten(Action refresh)
+        {
+            if (_view is ISpineSpellAppearance appearance) appearance.Unlisten(refresh);
         }
     }
 }

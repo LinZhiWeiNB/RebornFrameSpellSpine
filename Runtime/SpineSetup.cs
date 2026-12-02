@@ -79,6 +79,42 @@ namespace RebornFrame.Spell.Spine
             return Contains(_groups, id);
         }
 
+        /// <summary>按群组编号或名字找到编号。对不上就返回空字符串。</summary>
+        public string FindGroup(string nameOrId)
+        {
+            if (string.IsNullOrEmpty(nameOrId)) return "";
+            for (var i = 0; i < _groups.Count; i++)
+            {
+                var item = _groups[i];
+                if (item.Id == nameOrId || item.Name == nameOrId) return item.Id;
+            }
+
+            return "";
+        }
+
+        /// <summary>
+        ///     在已经收集的皮肤名单里换掉一个部位。
+        ///     部位按槽位编号或名字匹配。皮肤按这个槽位里的编号或名字匹配，对不上就按原样穿上。
+        /// </summary>
+        public void ApplyPart(string part, string skin, string groupId, string defaultSkin, List<string> names)
+        {
+            if (names == null || string.IsNullOrEmpty(part)) return;
+            var slot = FindSlotByPart(part);
+            if (slot != null)
+            {
+                var current = Chosen(slot);
+                if (current != null) RemoveName(names, Texture(slot.Id, current.Id, groupId));
+                var chosen = FindSkin(slot, skin);
+                if (chosen != null)
+                {
+                    AddName(names, Texture(slot.Id, chosen.Id, groupId), defaultSkin);
+                    return;
+                }
+            }
+
+            AddName(names, skin, defaultSkin);
+        }
+
         public bool HasTrigger(string id)
         {
             return Contains(_triggers, id);
@@ -154,6 +190,49 @@ namespace RebornFrame.Spell.Spine
             }
 
             return null;
+        }
+
+        SpineSetupSlot FindSlotByPart(string part)
+        {
+            for (var i = 0; i < _slots.Count; i++)
+            {
+                if (_slots[i].Id == part || _slots[i].Name == part) return _slots[i];
+            }
+
+            return null;
+        }
+
+        static SpineSetupItem FindSkin(SpineSetupSlot slot, string skin)
+        {
+            if (slot == null || string.IsNullOrEmpty(skin)) return null;
+            for (var i = 0; i < slot.Skins.Count; i++)
+            {
+                if (slot.Skins[i].Id == skin || slot.Skins[i].Name == skin) return slot.Skins[i];
+            }
+
+            return null;
+        }
+
+        static void RemoveName(List<string> names, string value)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            for (var i = names.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(names[i], value, StringComparison.Ordinal)) names.RemoveAt(i);
+            }
+        }
+
+        static void AddName(List<string> names, string value, string defaultSkin)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            if (!string.IsNullOrEmpty(defaultSkin) && string.Equals(value, defaultSkin, StringComparison.OrdinalIgnoreCase))
+                return;
+            for (var i = 0; i < names.Count; i++)
+            {
+                if (string.Equals(names[i], value, StringComparison.Ordinal)) return;
+            }
+
+            names.Add(value);
         }
 
         static SpineSetupItem Chosen(SpineSetupSlot slot)

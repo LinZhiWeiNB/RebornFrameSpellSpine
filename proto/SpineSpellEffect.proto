@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option csharp_namespace = "RebornFrame.Spell.Spine";
+
+// 更换群组。group_name 按 setup 里的群组编号或名字匹配。
+message SpineChangeGroupEffect {
+  string group_name = 1;
+}
+
+// 更换皮肤。part 是部位，skin_name 是这个部位要换上的皮肤。
+message SpineChangeSkinEffect {
+  string part = 1;
+  string skin_name = 2;
+}

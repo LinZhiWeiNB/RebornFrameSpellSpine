@@ -49,7 +49,7 @@ namespace RebornFrame.Spell.Spine
             }
         }
 
-        sealed class SpineUnityObject : ISpineSpellObject
+        sealed class SpineUnityObject : ISpineSpellObject, ISpineSpellAppearance
         {
             readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
             readonly List<string> _animations = new List<string>();
@@ -60,7 +60,10 @@ namespace RebornFrame.Spell.Spine
             SpineSkinRule _rule = new SpineSkinRule();
             SpineSetup _setup = new SpineSetup();
             readonly List<string> _worn = new List<string>();
+            readonly SpineEffectLedger _effects = new SpineEffectLedger();
+            readonly List<Action> _clipRefresh = new List<Action>();
             string _defaultSkin = "";
+            bool _refreshing;
             string _groupId = "";
             string _triggerId = "";
             string _playing = "";
@@ -206,22 +209,60 @@ namespace RebornFrame.Spell.Spine
                 _setup = next;
                 _groupId = next.GroupId;
                 _triggerId = next.TriggerId;
-                WearResolved();
+                WearCurrent();
                 PlayResolved(groupChanged);
+                NotifyClips();
             }
 
             public void SetGroup(string groupId)
             {
-                if (_disposed || _setup == null || !_setup.HasGroup(groupId)) return;
-                _groupId = groupId;
-                WearResolved();
+                if (_disposed || _setup == null) return;
+                var resolved = _setup.FindGroup(groupId);
+                if (resolved.Length == 0) return;
+                _groupId = resolved;
+                WearCurrent();
                 PlayResolved(true);
+                NotifyClips();
+            }
+
+            public void PresentGroup(object owner, float startSeconds, string groupName)
+            {
+                if (_disposed) return;
+                _effects.PresentGroup(owner, startSeconds, groupName);
+                WearCurrent();
+                NotifyClips();
+            }
+
+            public void PresentSkin(object owner, float startSeconds, string part, string skinName)
+            {
+                if (_disposed) return;
+                _effects.PresentSkin(owner, startSeconds, part, skinName);
+                WearCurrent();
+                NotifyClips();
+            }
+
+            public void Withdraw(object owner)
+            {
+                if (_disposed || !_effects.Withdraw(owner)) return;
+                WearCurrent();
+                NotifyClips();
+            }
+
+            public void Listen(Action refresh)
+            {
+                if (refresh == null || _clipRefresh.Contains(refresh)) return;
+                _clipRefresh.Add(refresh);
+            }
+
+            public void Unlisten(Action refresh)
+            {
+                _clipRefresh.Remove(refresh);
             }
 
             public string AnimationOf(string triggerId)
             {
                 if (_disposed || _setup == null) return "";
-                return _setup.Clip(triggerId ?? "", _groupId) ?? "";
+                return _setup.Clip(triggerId ?? "", EffectiveGroup()) ?? "";
             }
 
             public void PlayTrigger(string triggerId, int trackIndex, bool loop)
@@ -331,15 +372,35 @@ namespace RebornFrame.Spell.Spine
                 }
             }
 
-            void WearResolved()
+            void WearCurrent()
             {
-                _setup.CollectSkins(_groupId, _defaultSkin, _worn);
+                _effects.WriteSkins(_groupId, _setup, _defaultSkin, _worn);
                 Wear(_worn);
+            }
+
+            string EffectiveGroup()
+            {
+                return _effects.TryGroup(_setup, out var group) ? group : _groupId;
+            }
+
+            void NotifyClips()
+            {
+                if (_refreshing) return;
+                _refreshing = true;
+                try
+                {
+                    for (var i = 0; i < _clipRefresh.Count; i++)
+                        _clipRefresh[i]?.Invoke();
+                }
+                finally
+                {
+                    _refreshing = false;
+                }
             }
 
             void PlayResolved(bool force)
             {
-                var clip = _setup.Clip(_triggerId, _groupId);
+                var clip = _setup.Clip(_triggerId, EffectiveGroup());
                 if (string.IsNullOrEmpty(clip))
                 {
                     Stop(_track);
