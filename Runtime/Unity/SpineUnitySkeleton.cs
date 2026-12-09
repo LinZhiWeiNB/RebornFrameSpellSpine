@@ -17,6 +17,10 @@ namespace RebornFrame.Spell.Spine
             _view = view;
         }
 
+        public SkeletonAnimation Animation => _animation;
+
+        public ISpineSpellObject View => _view;
+
         public void Play(string animationName, int trackIndex, bool loop)
         {
             SpineUnityClip.Play(_animation, animationName, trackIndex, 1f, loop, false, false, 0f, 0f);

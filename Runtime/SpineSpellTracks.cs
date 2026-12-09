@@ -97,8 +97,13 @@ namespace RebornFrame.Spell.Spine
         private static readonly Dictionary<string, byte[]> Data = new();
         private static readonly Dictionary<string, ISpineSpellData> Loaded = new();
         private static readonly Dictionary<ulong, ISpineSpellSkeleton> Skeletons = new();
+        private static readonly Dictionary<ulong, Transform> Mounts = new();
         private static readonly HashSet<string> Prepared = new();
         private static ISpineSpellLoader _loader;
+        private static MountedSkeletonSource _mounted;
+
+        /// <summary>按资源键从挂点上取一具可复用的骨架。取不到就返回 null。</summary>
+        public delegate ISpineSpellSkeleton MountedSkeletonSource(string dataKey, Transform mount);
 
         /// <summary>把单位绑定到已经适配好的 Spine 骨架。</summary>
         /// <param name="stableId">单位稳定 ID。</param>
@@ -109,6 +114,21 @@ namespace RebornFrame.Spell.Spine
 
             if (skeleton == null) Skeletons.Remove(stableId);
             else Skeletons[stableId] = skeleton;
+        }
+
+        /// <summary>这条轨道的骨架挂在这个变换下。空变换表示解除。</summary>
+        public static void BindMount(ulong stableId, Transform mount)
+        {
+            if (stableId == 0) throw new ArgumentException("稳定 ID 不能为 0。", nameof(stableId));
+
+            if (mount == null) Mounts.Remove(stableId);
+            else Mounts[stableId] = mount;
+        }
+
+        /// <summary>有挂点时，用这个入口复用骨架，而不是每次片段都新建。</summary>
+        public static void SetMountedSource(MountedSkeletonSource source)
+        {
+            _mounted = source;
         }
 
         /// <summary>设置加载入口。更换或清空后，已解析的数据会在下次预备时重新加载。</summary>
@@ -135,6 +155,9 @@ namespace RebornFrame.Spell.Spine
             Data[key] = copy;
             Loaded.Remove(key);
         }
+
+        /// <summary>片段开始播放前调用。编辑器用来确认骨架挂点上有朝向脚本。</summary>
+        public static Action<ISpineSpellSkeleton> PrepareClip;
 
         /// <summary>向技能包注册 Spine 轨道和元素效果。重复调用没有效果。</summary>
         public static void EnsureRegistered()
@@ -178,6 +201,16 @@ namespace RebornFrame.Spell.Spine
             public ISpellPresentationTrack Create(ReadOnlySpan<byte> parameters, in SpellPresentationContext context)
             {
                 var config = SpineSpellTrackConfig.Parser.ParseFrom(parameters.ToArray());
+                if (!string.IsNullOrEmpty(config.DataKey)
+                    && Mounts.TryGetValue(context.OwnerStableId, out var mount)
+                    && mount != null
+                    && _mounted != null)
+                {
+                    var mounted = _mounted(config.DataKey, mount);
+                    if (mounted != null)
+                        return new Track(mounted, config);
+                }
+
                 if (string.IsNullOrEmpty(config.AnimationName) && string.IsNullOrEmpty(config.Trigger))
                     throw new InvalidOperationException("Spine 轨道没有动画名。");
 
@@ -262,6 +295,7 @@ namespace RebornFrame.Spell.Spine
             {
                 _played = true;
                 _sampled = false;
+                PrepareClip?.Invoke(_skeleton);
                 PlayNow();
             }
 
@@ -277,6 +311,7 @@ namespace RebornFrame.Spell.Spine
                 _sampled = true;
                 _sampleTime = time;
                 _samplePlay = play;
+                PrepareClip?.Invoke(_skeleton);
                 ShowNow(time, play);
             }
 
